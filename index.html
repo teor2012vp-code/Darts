@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0C0D0A">
+<title>🎯 Дартс-Суддя — камера, рахунок, правила</title>
+<style>
+:root{
+  --bg:#0C0D0A; --pan:#14160E; --pan2:#1B1E13; --line:#2B2F21;
+  --cream:#E9DEBC; --cream2:#AFA789; --dim:#7C775F;
+  --red:#D24438; --red2:#8F2C24; --green:#3AA060; --green2:#1F6B3E;
+  --amber:#F2B84B; --wire:#9AA090;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--cream);
+  font-family:system-ui,'Segoe UI',Roboto,sans-serif;
+  overscroll-behavior:none; touch-action:manipulation; user-select:none;
+}
+button{font:inherit; color:inherit; background:none; border:none; padding:0; cursor:pointer}
+.eyebrow{font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--cream2); font-weight:600}
+.num{font-variant-numeric:tabular-nums; letter-spacing:-.02em}
+
+/* ===== кнопки ===== */
+.btn{
+  min-height:46px; padding:10px 14px; border-radius:10px;
+  background:var(--pan2); border:1px solid var(--line); color:var(--cream);
+  font-weight:600; font-size:15px; display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--cream); color:#12130C; border-color:var(--cream)}
+.btn.ghost{background:transparent}
+.btn.danger{border-color:var(--red2); color:#F0B0A8}
+.btn[disabled]{opacity:.45; pointer-events:none}
+.icon{width:44px; height:44px; min-height:44px; padding:0; font-size:19px; border-radius:10px}
+
+/* ===== екран налаштувань ===== */
+.screen{position:fixed; inset:0; display:none; flex-direction:column}
+.screen.on{display:flex}
+#scrSetup{align-items:center; justify-content:center; padding:22px; overflow:auto}
+.setupCard{width:min(430px,100%); display:flex; flex-direction:column; gap:14px}
+.logo{text-align:center; margin-bottom:6px}
+.logo h1{margin:6px 0 2px; font-size:30px; letter-spacing:.14em; font-weight:800}
+.logo .sub{color:var(--cream2); font-size:13px; letter-spacing:.06em}
+.logo .board{font-size:44px; filter:drop-shadow(0 4px 14px rgba(210,68,56,.35))}
+.grp{background:var(--pan); border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:10px}
+.seg{display:grid; grid-template-columns:1fr 1fr; gap:6px; background:var(--pan2); border:1px solid var(--line); border-radius:11px; padding:4px}
+.seg button{min-height:44px; border-radius:8px; font-weight:700; color:var(--cream2)}
+.seg button.on{background:var(--cream); color:#12130C}
+.row{display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:40px}
+.row .lbl{display:flex; flex-direction:column; gap:2px}
+.row .lbl b{font-size:15px}
+.row .lbl small{color:var(--dim); font-size:12px; line-height:1.35}
+.tgl{
+  width:52px; height:30px; border-radius:15px; background:var(--pan2);
+  border:1px solid var(--line); position:relative; flex:none; transition:background .15s;
+}
+.tgl::after{
+  content:''; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%;
+  background:var(--dim); transition:transform .15s, background .15s;
+}
+.tgl[aria-pressed="true"]{background:var(--green2); border-color:var(--green)}
+.tgl[aria-pressed="true"]::after{transform:translateX(22px); background:var(--cream)}
+.stepper{display:flex; align-items:center; gap:10px}
+.stepper button{width:42px; height:42px; border-radius:10px; background:var(--pan2); border:1px solid var(--line); font-size:20px; font-weight:800}
+.stepper b{font-size:22px; min-width:26px; text-align:center}
+.linkBtn{color:var(--cream2); font-size:14px; text-decoration:underline; text-underline-offset:3px; align-self:center; padding:8px}
+
+/* ===== ігровий екран ===== */
+#scrGame{background:var(--bg)}
+header{
+  height:52px; flex:none; display:flex; align-items:center; gap:8px; padding:0 8px;
+  background:var(--pan); border-bottom:1px solid var(--line); position:relative; z-index:30;
+}
+#hdrMode{
+  padding:7px 12px; border-radius:9px; background:var(--pan2); border:1px solid var(--line);
+  font-weight:800; font-size:13px; letter-spacing:.08em;
+}
+#hdrScore{flex:1; text-align:center; font-size:13px; color:var(--cream2); font-weight:600; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+#menu{
+  position:absolute; top:54px; right:8px; width:250px; background:var(--pan); border:1px solid var(--line);
+  border-radius:12px; padding:6px; display:none; flex-direction:column; box-shadow:0 12px 30px rgba(0,0,0,.6); z-index:40;
+}
+#menu.open{display:flex}
+#menu button{display:flex; align-items:center; gap:10px; padding:12px; border-radius:8px; font-size:14px; font-weight:600; text-align:left}
+#menu button:active{background:var(--pan2)}
+#menu .chk{margin-left:auto; color:var(--green); font-weight:800}
+#menu hr{border:none; border-top:1px solid var(--line); margin:4px 0}
+
+/* сцена */
+#stage{flex:1; position:relative; min-height:0; background:#000}
+#camWrap,#schemeWrap{position:absolute; inset:0; display:none}
+#camWrap.on,#schemeWrap.on{display:block}
+#cam{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+#ov{position:absolute; inset:0; width:100%; height:100%}
+#scheme{position:absolute; inset:0; width:100%; height:100%}
+#pill{
+  position:absolute; top:10px; left:50%; transform:translateX(-50%);
+  background:rgba(10,11,8,.78); border:1px solid var(--line); backdrop-filter:blur(4px);
+  padding:7px 13px; border-radius:999px; font-size:12.5px; font-weight:600; color:var(--cream);
+  max-width:92%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; z-index:5;
+}
+#pill.good{border-color:var(--green2)}
+#pill.warn{border-color:var(--amber)}
+
+/* фішка кидка — фірмовий елемент */
+#chip{
+  position:absolute; left:50%; bottom:12px; transform:translate(-50%,20px);
+  width:min(94%,430px); background:rgba(18,19,12,.92); border:1px solid var(--line);
+  border-radius:14px; overflow:hidden; opacity:0; pointer-events:none;
+  transition:opacity .18s, transform .18s; z-index:6; backdrop-filter:blur(6px);
+  box-shadow:0 10px 30px rgba(0,0,0,.55);
+}
+#chip.show{opacity:1; transform:translate(-50%,0); pointer-events:auto}
+#chipMain{display:flex; align-items:stretch}
+#chipTab{
+  flex:none; width:52px; display:flex; align-items:center; justify-content:center;
+  font-size:24px; font-weight:900; background:var(--pan2); color:var(--cream2);
+}
+#chip.red #chipTab{background:var(--red2); color:#FFD9D4}
+#chip.green #chipTab{background:var(--green2); color:#CFF2DC}
+#chip.amber #chipTab{background:#6B5220; color:#FFE7B0}
+#chipBody{flex:1; display:flex; align-items:baseline; gap:12px; padding:10px 14px; min-width:0}
+#chipTag{font-size:42px; font-weight:900; line-height:1}
+#chipPts{font-size:20px; font-weight:800; color:var(--cream2)}
+#chipSub{font-size:12px; color:var(--dim); margin-left:auto; text-align:right; align-self:center; max-width:40%}
+#pendRow{display:none; align-items:center; gap:8px; padding:8px 10px; border-top:1px solid var(--line)}
+#chip.pending #pendRow{display:flex}
+#pendBarWrap{flex:1; height:6px; border-radius:3px; background:var(--pan2); overflow:hidden}
+#pendBar{height:100%; width:0%; background:var(--amber)}
+#pendRow .icon{width:40px; height:40px; min-height:40px; font-size:17px}
+
+/* пояснення правил у реальному часі */
+#explain{
+  flex:none; min-height:40px; padding:9px 12px; font-size:13px; line-height:1.4;
+  background:var(--pan); border-top:1px solid var(--line); border-left:4px solid var(--dim);
+  color:var(--cream); transition:border-color .2s;
+}
+#explain.red{border-left-color:var(--red)}
+#explain.green{border-left-color:var(--green)}
+#explain.amber{border-left-color:var(--amber)}
+#explain.cream{border-left-color:var(--cream)}
+
+/* нижня панель */
+#panel{flex:none; background:var(--pan); border-top:1px solid var(--line); padding:8px 8px calc(8px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:8px}
+#playersRow{display:flex; gap:8px; overflow-x:auto; scrollbar-width:none}
+#playersRow::-webkit-scrollbar{display:none}
+.pcard{
+  flex:1; min-width:104px; background:var(--pan2); border:1px solid var(--line); border-radius:12px;
+  padding:8px 10px; display:flex; flex-direction:column; gap:1px;
+}
+.pcard.active{border-color:var(--cream); box-shadow:0 0 0 1px var(--cream) inset}
+.pcard .pname{font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--cream2); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.pcard .pscore{font-size:30px; font-weight:900; line-height:1.05}
+.pcard .psub{font-size:11px; color:var(--dim)}
+#hint{font-size:12.5px; font-weight:600; color:var(--amber); min-height:16px; padding:0 2px}
+#midRow{display:flex; gap:8px; align-items:stretch}
+#dartsRow{display:flex; gap:6px; flex:1}
+.slot{
+  flex:1; min-height:46px; border:1px dashed var(--line); border-radius:10px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0;
+  font-weight:800; font-size:16px; color:var(--dim);
+}
+.slot.f{border-style:solid; background:var(--pan2); color:var(--cream)}
+.slot small{font-size:10px; font-weight:600; color:var(--dim)}
+#actions{display:grid; grid-template-columns:1fr 1fr 1.6fr; gap:8px}
+#btnNext.pulse{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(233,222,188,.0)}50%{box-shadow:0 0 0 5px rgba(233,222,188,.22)}}
+
+/* історія */
+#histSheet{
+  position:fixed; left:0; right:0; bottom:0; max-height:60dvh; background:var(--pan);
+  border-top:1px solid var(--line); border-radius:16px 16px 0 0; transform:translateY(105%);
+  transition:transform .22s; z-index:50; display:flex; flex-direction:column;
+}
+#histSheet.open{transform:translateY(0)}
+#histHead{display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-bottom:1px solid var(--line)}
+#histList{overflow:auto; padding:6px 10px 16px}
+.hrow{display:flex; align-items:center; gap:10px; padding:9px 6px; border-bottom:1px solid var(--line); font-size:14px}
+.hrow .htag{font-weight:900; min-width:52px}
+.hrow .hpl{color:var(--cream2); font-size:12px; min-width:74px}
+.hrow .hnote{margin-left:auto; font-size:12px; font-weight:700}
+.hrow .hnote.red{color:#F0958B}
+.hrow .hnote.green{color:#7FD6A2}
+
+/* модалки */
+.ovl{position:fixed; inset:0; background:rgba(5,6,4,.8); display:none; align-items:center; justify-content:center; padding:20px; z-index:60; backdrop-filter:blur(3px)}
+.ovl.open{display:flex}
+.card{width:min(460px,100%); max-height:84dvh; overflow:auto; background:var(--pan); border:1px solid var(--line); border-radius:16px; padding:18px}
+.card h2{margin:0 0 10px; font-size:20px; letter-spacing:.04em}
+.card p{font-size:14px; line-height:1.55; color:var(--cream); margin:8px 0}
+.card p b.r{color:#F0958B}
+.card p b.g{color:#7FD6A2}
+.rule{display:flex; gap:10px; align-items:flex-start; margin:10px 0}
+.rule .ic{flex:none; width:34px; height:34px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:14px}
+.rule .ic.s{background:var(--pan2); border:1px solid var(--line)}
+.rule .ic.d{background:var(--red2); color:#FFD9D4}
+.rule .ic.t{background:var(--green2); color:#CFF2DC}
+.rule .ic.b{background:#3d2f14; color:var(--amber)}
+.rule div{font-size:13.5px; line-height:1.5}
+#winCard{text-align:center}
+#winCard .cup{font-size:56px}
+#winTitle{font-size:26px; font-weight:900; margin:8px 0 2px}
+#winSub{color:var(--cream2); font-size:14px; margin-bottom:16px}
+#winBtns{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+
+#toast{
+  position:fixed; top:64px; left:50%; transform:translateX(-50%); z-index:70;
+  background:rgba(20,22,14,.95); border:1px solid var(--line); border-radius:10px;
+  padding:10px 16px; font-size:13.5px; font-weight:600; max-width:92%;
+  opacity:0; pointer-events:none; transition:opacity .18s;
+}
+#toast.show{opacity:1}
+#flash180{
+  position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:65;
+  background:rgba(12,13,10,.85); font-size:min(24vw,150px); font-weight:900; color:var(--amber);
+  text-shadow:0 0 40px rgba(242,184,75,.5); letter-spacing:.02em;
+}
+#flash180.show{display:flex; animation:f180 1.8s ease forwards}
+@keyframes f180{0%{opacity:0; transform:scale(.7)}15%{opacity:1; transform:scale(1.05)}80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ЕКРАН НАЛАШТУВАНЬ -->
+<div class="screen on" id="scrSetup">
+  <div class="setupCard">
+    <div class="logo">
+      <div class="board">🎯</div>
+      <h1>ДАРТС-СУДДЯ</h1>
+      <div class="sub">камера · рахунок · пояснення правил</div>
+    </div>
+
+    <div class="grp">
+      <div class="eyebrow">Режим гри</div>
+      <div class="seg" id="modeSeg">
+        <button id="segTrain" class="on">Тренування</button>
+        <button id="seg501">Гра 501</button>
+      </div>
+      <div class="row" id="rowPl" style="display:none">
+        <div class="lbl"><b>Гравців</b><small>рахунок кожного йде від 501 до нуля</small></div>
+        <div class="stepper">
+          <button id="plMinus">−</button><b id="plNum" class="num">2</b><button id="plPlus">+</button>
+        </div>
+      </div>
+      <div class="row" id="rowDO" style="display:none">
+        <div class="lbl"><b>Закриття подвоєнням</b><small>класика: останній дротик — у подвоєння або буллзай</small></div>
+        <button class="tgl" id="tglDO" aria-pressed="true"></button>
+      </div>
+    </div>
+
+    <div class="grp">
+      <div class="eyebrow">Помічник</div>
+      <div class="row">
+        <div class="lbl"><b>Озвучення очок</b><small>українською, голосом системи</small></div>
+        <button class="tgl" id="tglVoice" aria-pressed="true"></button>
+      </div>
+      <div class="row">
+        <div class="lbl"><b>Авто-детекція дротиків</b><small>експериментально: маркер + 2 с на уточнення тапом</small></div>
+        <button class="tgl" id="tglAuto" aria-pressed="true"></button>
+      </div>
+    </div>
+
+    <button class="btn primary" id="btnStart" style="min-height:54px; font-size:17px">Почати гру</button>
+    <button class="linkBtn" id="btnRules0">📖 Як рахуються очки в дартсі</button>
+  </div>
+</div>
+
+<!-- ІГРОВИЙ ЕКРАН -->
+<div class="screen" id="scrGame">
+  <header>
+    <button id="hdrMode">501</button>
+    <div id="hdrScore"></div>
+    <button class="icon" id="btnView" title="Камера / Схема">🎯</button>
+    <button class="icon" id="btnHist" title="Історія">🕘</button>
+    <button class="icon" id="btnMenu" title="Меню">⋮</button>
+    <div id="menu">
+      <button id="mCalib">🧭 Калібрувати «де 20»</button>
+      <button id="mBg">🧹 Перезняти фон</button>
+      <hr>
+      <button id="mVoice">🔊 Озвучення <span class="chk" id="chkVoice">✓</span></button>
+      <button id="mAuto">🤖 Авто-детекція <span class="chk" id="chkAuto">✓</span></button>
+      <hr>
+      <button id="mRules">📖 Правила</button>
+      <button id="mExit">🚪 Нова гра / режим</button>
+    </div>
+  </header>
+
+  <div id="stage">
+    <div id="camWrap"><video id="cam" autoplay playsinline muted></video><canvas id="ov"></canvas></div>
+    <div id="schemeWrap"><canvas id="scheme"></canvas></div>
+    <div id="pill">…</div>
+    <div id="chip">
+      <div id="chipMain">
+        <div id="chipTab">S</div>
+        <div id="chipBody">
+          <span id="chipTag">—</span>
+          <span id="chipPts" class="num"></span>
+          <span id="chipSub"></span>
+        </div>
+      </div>
+      <div id="pendRow">
+        <div id="pendBarWrap"><div id="pendBar"></div></div>
+        <button class="icon" id="btnOkP" style="background:var(--green2)">✔</button>
+        <button class="icon" id="btnNoP" style="background:var(--red2)">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="explain">Кидай дротики — я рахую і пояснюю кожне влучання.</div>
+
+  <div id="panel">
+    <div id="playersRow"></div>
+    <div id="hint"></div>
+    <div id="midRow"><div id="dartsRow"></div></div>
+    <div id="actions">
+      <button class="btn" id="btnMiss">✕ Промах</button>
+      <button class="btn" id="btnUndo">↩ Відмінити</button>
+      <button class="btn" id="btnNext">⏭ Хід</button>
+    </div>
+  </div>
+</div>
+
+<!-- ІСТОРІЯ -->
+<div id="histSheet">
+  <div id="histHead"><b>Історія кидків</b><button class="icon" id="btnHistClose">✕</button></div>
+  <div id="histList"></div>
+</div>
+
+<!-- ПРАВИЛА -->
+<div class="ovl" id="rulesModal">
+  <div class="card">
+    <h2>📖 Як рахуються очки</h2>
+    <div class="rule"><div class="ic s">14</div><div><b>Одинарне поле</b> — великі сектори. Влучив у «14» → 14 очок.</div></div>
+    <div class="rule"><div class="ic d">D</div><div><b>Подвоєння (Double)</b> — вузьке <b class="r">зовнішнє</b> кільце. Очки сектора × 2. D20 = 40.</div></div>
+    <div class="rule"><div class="ic t">T</div><div><b>Потроєння (Triple)</b> — вузьке <b class="g">внутрішнє</b> кільце. Очки × 3. T20 = 60 — найцінніше поле мішені (більше за центр!).</div></div>
+    <div class="rule"><div class="ic b">25</div><div><b>Булл</b> — зелене кільце центру = 25. <b>Буллзай</b> — червоний центр = 50 (рахується як подвоєння 25).</div></div>
+    <div class="rule"><div class="ic s">✕</div><div>Поза кільцем подвоєнь (чорне поле з цифрами, стіна) — <b>0 очок</b>. Дротик, що відскочив або випав, теж 0.</div></div>
+    <p><b>Гра 501:</b> кожен стартує з 501 і <b>віднімає</b> набрані очки. Серія = 3 дротики. Перемагає той, хто першим дійде рівно до нуля.</p>
+    <p><b>Закриття подвоєнням (Double Out):</b> останній дротик має влучити у подвоєння або буллзай.</p>
+    <p><b>Перебір (bust):</b> якщо пішов у мінус, лишив «1», або закрив не подвоєнням — уся серія згорає, рахунок повертається до значення на початок ходу.</p>
+    <p><b>180</b> — максимум за серію: три T20. 🎉</p>
+    <button class="btn primary" id="btnRulesClose" style="margin-top:10px; width:100%">Зрозуміло</button>
+  </div>
+</div>
+
+<!-- ПЕРЕМОГА -->
+<div class="ovl" id="winOv">
+  <div class="card" id="winCard">
+    <div class="cup">🏆</div>
+    <div id="winTitle">ГРА!</div>
+    <div id="winSub"></div>
+    <div id="winBtns">
+      <button class="btn" id="btnRematch">🔁 Реванш</button>
+      <button class="btn primary" id="btnNewGame">Нова гра</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="flash180">180!</div>
+
+<script>
+'use strict';
+/* ===================== ДОВІДНИКИ ===================== */
+const $=id=>document.getElementById(id);
+const SECTORS=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5]; // за годинниковою від верху
+const RR={bullIn:.0374,bullOut:.0935,triIn:.582,triOut:.629,dblIn:.953,dblOut:1.0,board:1.28};
+
+const S={ // стан застосунку (живе до перезавантаження сторінки)
+  screen:'setup', mode:'train', view:'cam',
+  players:[], cur:0, turn:[], turnStart:501, phase:'throw',
+  history:[], undo:[],
+  rot:0, calib:false,
+  voice:true, auto:true, dblOut:true, nPl:2
+};
+
+/* ===================== ПІДРАХУНОК ОЧОК ===================== */
+function scoreAt(nx,ny,rot){
+  const r=Math.hypot(nx,ny);
+  if(r>RR.dblOut){
+    return {ring:'MISS',sector:0,points:0,tag:'✕',cls:'',
+      say:'Нуль',
+      exp:'Промах: залікова зона — лише всередині кільця подвоєнь. Чорне поле з цифрами і все, що далі, = 0 очок.'};
+  }
+  let deg=Math.atan2(nx,-ny)*180/Math.PI;
+  deg=((deg+rot)%360+360)%360;
+  const idx=Math.floor(((deg+9)%360)/18);
+  const s=SECTORS[idx];
+  if(r<=RR.bullIn){
+    return {ring:'B50',sector:25,points:50,tag:'50',cls:'red',
+      say:'Буллзай! 50 очок',
+      exp:'🎯 БУЛЛЗАЙ! Червоний центр — 50 очок. Рахується як подвоєння 25, тому ним можна закривати гру 501.'};
+  }
+  if(r<=RR.bullOut){
+    return {ring:'B25',sector:25,points:25,tag:'25',cls:'green',
+      say:'Булл, 25',
+      exp:'Булл — зелене кільце навколо центру: 25 очок (це НЕ подвоєння).'};
+  }
+  if(r>=RR.triIn&&r<=RR.triOut){
+    const p=s*3;
+    return {ring:'T',sector:s,points:p,tag:'T'+s,cls:'green',
+      say:`Потроєння ${s}! ${p}`,
+      exp:`🟢 ПОТРОЄННЯ! Вузьке внутрішнє кільце: ${s} × 3 = ${p}.`+(s===20?' T20 = 60 — найцінніше поле мішені!':'')};
+  }
+  if(r>=RR.dblIn){
+    const p=s*2;
+    return {ring:'D',sector:s,points:p,tag:'D'+s,cls:'red',
+      say:`Подвоєння ${s}. ${p}`,
+      exp:`🔴 ПОДВОЄННЯ! Вузьке зовнішнє кільце: ${s} × 2 = ${p}. У грі 501 таким кидком закривають гру.`};
+  }
+  return {ring:'S',sector:s,points:s,tag:String(s),cls:'cream',
+    say:String(s),
+    exp:`Одинарне поле сектора ${s}: ${s} ${ptsWord(s)}.`};
+}
+function ptsWord(n){const m=n%10,h=n%100;if(h>=11&&h<=14)return 'очок';if(m===1)return 'очко';if(m>=2&&m<=4)return 'очки';return 'очок';}
+
+/* ===================== ЧЕК-АУТИ (закриття 501) ===================== */
+const CK=(()=>{const a=[];for(let v=20;v>=1;v--)a.push({t:'T'+v,p:v*3});a.push({t:'50',p:50},{t:'25',p:25});
+  for(let v=20;v>=1;v--)a.push({t:v==null?'':String(v),p:v});for(let v=20;v>=1;v--)a.push({t:'D'+v,p:v*2});return a;})();
+const FIN=(()=>{const a=[];for(let v=20;v>=1;v--)a.push({t:'D'+v,p:v*2});a.push({t:'Булл(50)',p:50});return a;})();
+function checkout(rem,maxD){
+  if(rem<2||rem>170)return null;
+  for(let d=1;d<=maxD;d++){const r=go(rem,d,[]);if(r)return r;}
+  return null;
+  function go(rem,d,acc){
+    if(d===1){for(const f of FIN)if(f.p===rem)return acc.concat(f.t);return null;}
+    for(const c of CK){
+      if(c.p<=rem-2){const r=go(rem-c.p,d-1,acc.concat(c.t));if(r)return r;}
+    }
+    return null;
+  }
+}
+
+/* ===================== ГОЛОС І ЗВУК ===================== */
+let VOICE=null;
+function pickVoice(){
+  try{const vs=speechSynthesis.getVoices();
+    VOICE=vs.find(v=>(v.lang||'').toLowerCase().startsWith('uk'))||vs.find(v=>/ukr/i.test(v.name))||null;
+  }catch(e){}
+}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+function say(t){
+  if(!S.voice||!('speechSynthesis' in window))return;
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(t);
+    u.lang='uk-UA'; if(VOICE)u.voice=VOICE; u.rate=1.06;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+let AC=null;
+function beep(f,d,g){
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended')AC.resume();
+    const o=AC.createOscillator(),v=AC.createGain();
+    o.type='square';o.frequency.value=f||880;v.gain.value=g||.12;
+    o.connect(v);v.connect(AC.destination);
+    o.start();o.stop(AC.currentTime+(d||.07));
+  }catch(e){}
+}
+
+/* ===================== UI-ДРІБНИЦІ ===================== */
+let toastT=0;
+function toast(t,ms){
+  const e=$('toast');e.textContent=t;e.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),ms||2400);
+}
+function setExplain(t,cls){
+  const e=$('explain');e.textContent=t;
+  e.className=cls?cls:'';
+}
+let chipT=0;
+function showChip(res,sticky){
+  const c=$('chip');
+  c.className='show '+(res.cls||'');
+  $('chipTab').textContent=res.ring==='T'?'×3':res.ring==='D'?'×2':res.ring==='B50'?'🎯':res.ring==='B25'?'25':res.ring==='MISS'?'✕':'×1';
+  $('chipTag').textContent=res.tag;
+  $('chipPts').textContent=res.points+' '+ptsWord(res.points);
+  $('chipSub').textContent='';
+  clearTimeout(chipT);
+  if(!sticky)chipT=setTimeout(()=>c.classList.remove('show'),2600);
+}
+function showPending(res){
+  const c=$('chip');
+  c.className='show pending amber';
+  $('chipTab').textContent='?';
+  $('chipTag').textContent=res.tag;
+  $('chipPts').textContent=res.points+' '+ptsWord(res.points);
+  $('chipSub').textContent='Тапни точніше по мішені, якщо я помилився';
+  $('pendBar').style.width='0%';
+  clearTimeout(chipT);
+}
+function hidePendUI(){$('chip').classList.remove('pending');}
+function setPendProgress(k){$('pendBar').style.width=Math.min(100,Math.max(0,k*100)).toFixed(1)+'%';}
+
+/* ===================== ІГРОВИЙ РУШІЙ ===================== */
+function newPlayers(){
+  S.players=[];
+  if(S.mode==='501'){
+    for(let i=0;i<S.nPl;i++)S.players.push({name:'Гравець '+(i+1),score:501,darts:0});
+  }else{
+    S.players.push({name:'Тренування',score:0,darts:0,best:0});
+  }
+  S.cur=0;S.turn=[];S.phase='throw';S.history=[];S.undo=[];
+  S.turnStart=S.players[0].score;
+}
+function pushUndo(){
+  S.undo.push({
+    players:JSON.parse(JSON.stringify(S.players)),
+    cur:S.cur,turn:S.turn.slice(),turnStart:S.turnStart,
+    phase:S.phase,hl:S.history.length
+  });
+  if(S.undo.length>60)S.undo.shift();
+}
+function doUndo(){
+  const u=S.undo.pop();
+  if(!u){toast('Немає що відміняти');return;}
+  S.players=u.players;S.cur=u.cur;S.turn=u.turn;S.turnStart=u.turnStart;S.phase=u.phase;
+  S.history.length=u.hl;
+  $('winOv').classList.remove('open');
+  $('chip').classList.remove('show');
+  if(S.phase==='throw'&&S.auto)cvSoftResume();
+  setExplain('↩ Останній кидок скасовано.','');
+  renderAll();
+}
+function bustExplain(before,res){
+  const ns=before-res.points;
+  let why;
+  if(ns<0)why=`рахунок пішов би у мінус (${before} − ${res.points})`;
+  else if(ns===1)why='не можна лишати «1» — його неможливо закрити подвоєнням';
+  else why='нуль досягнуто НЕ подвоєнням, а закривати можна лише подвоєнням чи буллзаєм';
+  return `⛔ ПЕРЕБІР (bust): ${why}. Уся серія згорає — рахунок повертається до ${S.turnStart}.`;
+}
+function registerThrow(res){
+  if(S.screen!=='game')return;
+  if(S.phase==='over')return;
+  if(S.phase!=='throw'){toast('Спочатку забери дротики і натисни «Далі»');return;}
+  pushUndo();
+  S.turn.push(res);
+  const p=S.players[S.cur];
+  const ev={pl:S.cur,tag:res.tag,pts:res.points,note:'',rem:null};
+
+  if(S.mode==='train'){
+    p.score+=res.points;p.darts++;
+    if(res.points>(p.best||0))p.best=res.points;
+    setExplain(res.exp,res.cls);
+    say(res.say);
+    S.history.push(ev);showChip(res);
+    if(S.turn.length>=3)endTurn(false);
+    renderAll();return;
+  }
+  // 501
+  const before=p.score, ns=before-res.points;
+  let bust=false,win=false;
+  if(S.dblOut){
+    if(ns<0||ns===1)bust=true;
+    else if(ns===0)win=(res.ring==='D'||res.ring==='B50');
+    if(ns===0&&!win)bust=true;
+  }else{
+    if(ns<0)bust=true;else if(ns===0)win=true;
+  }
+  if(bust){
+    ev.note='ПЕРЕБІР';ev.rem=S.turnStart;
+    p.score=S.turnStart;
+    S.history.push(ev);
+    setExplain(bustExplain(before,res),'red');
+    say('Перебір! Серія згорає.');
+    showChip(res,true);
+    endTurn(true);renderAll();return;
+  }
+  p.score=ns;p.darts++;ev.rem=ns;
+  S.history.push(ev);
+  setExplain(res.exp,res.cls);
+  say(res.say);
+  showChip(res);
+  if(win){winGame(p,res);renderAll();return;}
+  if(S.turn.length>=3)endTurn(false);
+  renderAll();
+}
+function turnSum(){return S.turn.reduce((a,r)=>a+r.points,0);}
+function endTurn(){
+  S.phase='awaitNext';
+  cvPause();
+  const sum=turnSum();
+  if(S.turn.length===3&&sum===180){
+    const f=$('flash180');f.classList.remove('show');void f.offsetWidth;f.classList.add('show');
+    say('Сто вісімдесят!!!');beep(1200,.15,.2);
+  }
+  renderAll();
+}
+function nextTurn(){
+  S.turn=[];
+  if(S.mode==='501'){
+    S.cur=(S.cur+1)%S.players.length;
+    const p=S.players[S.cur];
+    S.turnStart=p.score;
+    if(S.players.length>1)say(`${p.name}, твій хід. Залишок ${p.score}`);
+  }else{
+    S.turnStart=S.players[0].score;
+  }
+  S.phase='throw';
+  if(S.view==='cam'&&S.auto)cvReset();
+  setExplain(S.mode==='501'?'Нова серія: 3 дротики. Мінус набране від залишку.':'Нова серія: 3 дротики.','');
+  renderAll();
+}
+function winGame(p,res){
+  S.phase='over';
+  cvPause();
+  const turns=Math.ceil(p.darts/3);
+  $('winTitle').textContent=p.name+' — ГРА!';
+  $('winSub').textContent=`Закриття: ${res.tag}. Використано дротиків: ${p.darts} (≈${turns} серій).`;
+  $('winOv').classList.add('open');
+  say(`Гра! Перемагає ${p.name}!`);
+  beep(900,.12,.2);setTimeout(()=>beep(1300,.18,.2),160);
+}
+
+/* ===================== РЕНДЕР ПАНЕЛІ ===================== */
+function renderPlayers(){
+  const row=$('playersRow');row.innerHTML='';
+  S.players.forEach((p,i)=>{
+    const d=document.createElement('div');
+    d.className='pcard'+(i===S.cur?' active':'');
+    let sub;
+    if(S.mode==='501'){
+      const scored=501-p.score;
+      const avg=p.darts?(scored/p.darts*3).toFixed(1):'—';
+      sub=`сер./3: ${avg} · дротиків: ${p.darts}`;
+    }else{
+      const avg=p.darts?(p.score/p.darts).toFixed(1):'—';
+      sub=`сер./дротик: ${avg} · кращий: ${p.best||0} · всього: ${p.darts}`;
+    }
+    d.innerHTML=`<div class="pname">${p.name}</div><div class="pscore num">${p.score}</div><div class="psub">${sub}</div>`;
+    d.addEventListener('click',()=>{
+      const n=prompt('Ім’я гравця:',p.name);
+      if(n&&n.trim()){p.name=n.trim().slice(0,16);renderAll();}
+    });
+    row.appendChild(d);
+  });
+}
+function renderSlots(){
+  const r=$('dartsRow');r.innerHTML='';
+  for(let i=0;i<3;i++){
+    const s=document.createElement('div');
+    const t=S.turn[i];
+    s.className='slot'+(t?' f':'');
+    s.innerHTML=t?`${t.tag}<small>${t.points}</small>`:'·';
+    r.appendChild(s);
+  }
+}
+function renderHint(){
+  const h=$('hint');
+  if(S.mode!=='501'){h.textContent=S.turn.length?`Серія: ${turnSum()} ${ptsWord(turnSum())}`:'';return;}
+  const p=S.players[S.cur];
+  const dartsLeft=S.phase==='throw'?3-S.turn.length:3;
+  if(S.phase==='over'){h.textContent='';return;}
+  if(p.score>170){h.textContent=S.turn.length?`Серія: ${turnSum()}`:'';return;}
+  const co=checkout(p.score,dartsLeft);
+  h.textContent=co?`🎯 Закриття (${p.score}): ${co.join(' → ')}`:`Закрити ${p.score} за ${dartsLeft} дротик(и) неможливо — набирай і залишай зручне число`;
+}
+function renderHeader(){
+  $('hdrMode').textContent=S.mode==='501'?'501':'ТРЕН';
+  if(S.mode==='501'){
+    $('hdrScore').textContent=S.players.map((p,i)=>(i===S.cur?'▸':'')+p.name.replace('Гравець ','Г')+' '+p.score).join('  ·  ');
+  }else{
+    $('hdrScore').textContent='Всього: '+S.players[0].score;
+  }
+  $('chkVoice').style.visibility=S.voice?'visible':'hidden';
+  $('chkAuto').style.visibility=S.auto?'visible':'hidden';
+}
+function renderActions(){
+  const n=$('btnNext');
+  n.classList.remove('pulse','primary');
+  if(S.phase==='awaitNext'){
+    n.textContent='▶ Далі — дротики забрано';
+    n.classList.add('pulse','primary');
+    n.disabled=false;
+  }else if(S.phase==='over'){
+    n.textContent='Гру завершено';n.disabled=true;
+  }else{
+    n.textContent=`⏭ Завершити хід (${S.turn.length}/3)`;
+    n.disabled=false;
+  }
+  $('btnMiss').disabled=S.phase!=='throw';
+}
+function renderHist(){
+  const l=$('histList');l.innerHTML='';
+  if(!S.history.length){l.innerHTML='<div style="padding:20px;color:var(--dim);text-align:center">Поки що порожньо</div>';return;}
+  for(let i=S.history.length-1;i>=0;i--){
+    const h=S.history[i],d=document.createElement('div');
+    d.className='hrow';
+    const pl=S.players[h.pl]?S.players[h.pl].name:'—';
+    const rem=(S.mode==='501'&&h.rem!=null)?`<span style="color:var(--dim)">→ ${h.rem}</span>`:'';
+    const note=h.note?`<span class="hnote ${h.note==='ПЕРЕБІР'?'red':'green'}">${h.note}</span>`:'';
+    d.innerHTML=`<span class="htag">${h.tag}</span><span class="hpl">${pl}</span><span class="num">+${h.pts}</span> ${rem} ${note}`;
+    l.appendChild(d);
+  }
+}
+function renderAll(){renderPlayers();renderSlots();renderHint();renderHeader();renderActions();renderHist();}
+
+/* ===================== СХЕМА МІШЕНІ (режим без камери) ===================== */
+let SCHEME={cx:0,cy:0,R:1};
+function drawScheme(){
+  const c=$('scheme');
+  const w=c.clientWidth||c.parentElement.clientWidth,h=c.clientHeight||c.parentElement.clientHeight;
+  if(!w||!h)return;
+  const dpr=Math.min(devicePixelRatio||1,2);
+  c.width=w*dpr;c.height=h*dpr;
+  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+  x.fillStyle='#0B0C09';x.fillRect(0,0,w,h);
+  const cx=w/2,cy=h/2,Rb=Math.min(w,h)/2*0.96,Rd=Rb/RR.board;
+  SCHEME={cx,cy,R:Rd};
+  x.beginPath();x.arc(cx,cy,Rb,0,7);x.fillStyle='#131409';x.fill();
+  x.lineWidth=2;x.strokeStyle='#33372A';x.stroke();
+  const seg=(r0,r1,i,col)=>{
+    const a0=(i*18-99)*Math.PI/180,a1=a0+Math.PI/10;
+    x.beginPath();x.arc(cx,cy,r1,a0,a1);x.arc(cx,cy,r0,a1,a0,true);x.closePath();
+    x.fillStyle=col;x.fill();
+  };
+  for(let i=0;i<20;i++){
+    const dark=i%2===0;
+    const field=dark?'#17180F':'#E5D9B4';
+    const ring=dark?'#C23B31':'#2E9152';
+    seg(Rd*RR.bullOut,Rd*RR.triIn,i,field);
+    seg(Rd*RR.triIn,Rd*RR.triOut,i,ring);
+    seg(Rd*RR.triOut,Rd*RR.dblIn,i,field);
+    seg(Rd*RR.dblIn,Rd,i,ring);
+  }
+  x.beginPath();x.arc(cx,cy,Rd*RR.bullOut,0,7);x.fillStyle='#2E9152';x.fill();
+  x.beginPath();x.arc(cx,cy,Rd*RR.bullIn,0,7);x.fillStyle='#C23B31';x.fill();
+  x.strokeStyle='rgba(185,190,175,.5)';x.lineWidth=1;
+  for(let i=0;i<20;i++){
+    const a=(i*18-99)*Math.PI/180;
+    x.beginPath();
+    x.moveTo(cx+Math.cos(a)*Rd*RR.bullOut,cy+Math.sin(a)*Rd*RR.bullOut);
+    x.lineTo(cx+Math.cos(a)*Rd,cy+Math.sin(a)*Rd);x.stroke();
+  }
+  [RR.bullIn,RR.bullOut,RR.triIn,RR.triOut,RR.dblIn,1].forEach(r=>{
+    x.beginPath();x.arc(cx,cy,Rd*r,0,7);x.stroke();
+  });
+  x.fillStyle='#E5D9B4';x.textAlign='center';x.textBaseline='middle';
+  x.font='800 '+Math.max(11,Math.round(Rd*.125))+'px system-ui';
+  for(let i=0;i<20;i++){
+    const a=(i*18-90)*Math.PI/180,rr=Rd*1.135;
+    x.fillText(SECTORS[i],cx+Math.cos(a)*rr,cy+Math.sin(a)*rr);
+  }
+  x.fillStyle='rgba(233,222,188,.45)';x.font='600 11px system-ui';
+  x.fillText('тапай по місцю влучання',cx,h-14);
+}
+$('scheme').addEventListener('pointerdown',e=>{
+  if(S.screen!=='game')return;
+  const r=$('scheme').getBoundingClientRect();
+  const nx=(e.clientX-r.left-SCHEME.cx)/SCHEME.R, ny=(e.clientY-r.top-SCHEME.cy)/SCHEME.R;
+  if(Math.hypot(nx,ny)>RR.board+0.05)return;
+  if(S.phase!=='throw'){toast('Забери дротики і натисни «Далі»');return;}
+  beep(760,.05);
+  registerThrow(scoreAt(nx,ny,0));
+});
+
+/* ===================== КАМЕРА ===================== */
+const cam={video:$('cam'),stream:null,pc:document.createElement('canvas'),px:null,W:192,H:144,on:false,raf:false};
+
+async function camStart(){
+  if(cam.on)return true;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    toast('Браузер не дає камеру на цій сторінці (потрібен https/file через Chrome). Перемикаю на «Схему»',3600);
+    return false;
+  }
+  try{
+    cam.stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false
+    });
+    cam.video.srcObject=cam.stream;
+    await cam.video.play();
+    const vw=cam.video.videoWidth||1280,vh=cam.video.videoHeight||720;
+    cam.W=192;cam.H=Math.max(96,Math.round(192*vh/vw));
+    cam.pc.width=cam.W;cam.pc.height=cam.H;
+    cam.px=cam.pc.getContext('2d',{willReadFrequently:true});
+    cam.on=true;
+    sizeOv();
+    if(!cam.raf){cam.raf=true;requestAnimationFrame(loop);}
+    return true;
+  }catch(e){
+    toast('Камера недоступна ('+(e&&e.name?e.name:e)+'). Працюємо у режимі «Схема» 🎯',3800);
+    return false;
+  }
+}
+function camStop(){
+  if(cam.stream){try{cam.stream.getTracks().forEach(t=>t.stop());}catch(e){}cam.stream=null;}
+  cam.on=false;TR.ok=false;CV.phase='off';CV.pend=null;hidePendUI();
+}
+
+/* ===================== ТРЕКІНГ МІШЕНІ (за червоно-зеленими кільцями) ===================== */
+const TR={ok:false,cx:0,cy:0,rx:1,ry:1,lost:0};
+function median(a){const b=a.slice().sort((x,y)=>x-y);return b[b.length>>1]||0;}
+function detectBoard(d){
+  const W=cam.W,H=cam.H,xs=[],ys=[];
+  for(let y=0;y<H;y++){
+    const o=y*W*4;
+    for(let x=0;x<W;x++){
+      const i=o+x*4,r=d[i],g=d[i+1],b=d[i+2];
+      if((r>85&&r>g*1.55&&r>b*1.45)||(g>58&&g>r*1.25&&g>b*1.12)){xs.push(x);ys.push(y);}
+    }
+  }
+  if(xs.length<60)return null;
+  const cx=median(xs),cy=median(ys);
+  const n=xs.length,ds=new Array(n);
+  for(let i=0;i<n;i++)ds[i]=Math.hypot(xs[i]-cx,ys[i]-cy);
+  const md=median(ds),lim=Math.max(10,md*1.6);
+  const dx=[],dy=[];
+  for(let i=0;i<n;i++)if(ds[i]<=lim){dx.push(Math.abs(xs[i]-cx));dy.push(Math.abs(ys[i]-cy));}
+  if(dx.length<50)return null;
+  dx.sort((a,b)=>a-b);dy.sort((a,b)=>a-b);
+  const rx=dx[Math.max(0,dx.length-4)],ry=dy[Math.max(0,dy.length-4)];
+  if(rx<13||ry<13)return null;
+  return {cx,cy,rx,ry};
+}
+function trackUpdate(det){
+  if(det){
+    if(!TR.ok){TR.cx=det.cx;TR.cy=det.cy;TR.rx=det.rx;TR.ry=det.ry;TR.ok=true;}
+    else{const a=.35;TR.cx+=(det.cx-TR.cx)*a;TR.cy+=(det.cy-TR.cy)*a;TR.rx+=(det.rx-TR.rx)*a;TR.ry+=(det.ry-TR.ry)*a;}
+    TR.lost=0;
+  }else if(TR.ok){
+    TR.lost++;
+    if(TR.lost>14)TR.ok=false;
+  }
+}
+
+/* ===================== ДЕТЕКЦІЯ ВЛУЧАНЬ (нормалізований простір мішені) ===================== */
+const GRID=40;
+const GPTS=(()=>{const a=[];for(let gy=0;gy<GRID;gy++)for(let gx=0;gx<GRID;gx++){
+  const nx=(gx+.5)/GRID*2-1,ny=(gy+.5)/GRID*2-1;
+  if(nx*nx+ny*ny<=1.06)a.push({nx,ny});
+}return a;})();
+function sample(d){
+  const W=cam.W,H=cam.H,out=new Float32Array(GPTS.length);
+  for(let i=0;i<GPTS.length;i++){
+    const p=GPTS[i];
+    let px=Math.round(TR.cx+p.nx*TR.rx),py=Math.round(TR.cy+p.ny*TR.ry);
+    if(px<0)px=0;else if(px>=W)px=W-1;
+    if(py<0)py=0;else if(py>=H)py=H-1;
+    const o=(py*W+px)*4;
+    out[i]=(d[o]+2*d[o+1]+d[o+2])*.25;
+  }
+  return out;
+}
+function mad(a,b){let s=0;for(let i=0;i<a.length;i++)s+=Math.abs(a[i]-b[i]);return s/a.length;}
+
+const CV={phase:'off',stab:0,prev:null,ref:null,cand:null,candN:0,pend:null,cool:0,gmove:0};
+function cvPause(){if(CV.phase!=='off')CV.phase='paused';CV.pend=null;CV.cand=null;hidePendUI();}
+function cvReset(){CV.phase='bg';CV.stab=0;CV.prev=null;CV.ref=null;CV.cand=null;CV.candN=0;CV.pend=null;hidePendUI();}
+function cvSoftResume(){
+  if(!S.auto||S.view!=='cam')return;
+  CV.phase=CV.ref?'armed':'bg';CV.pend=null;CV.cand=null;CV.candN=0;hidePendUI();
+}
+function cvStep(img,now){
+  const cur=sample(img);
+  if(CV.prev){CV.gmove=mad(cur,CV.prev);CV.stab=CV.gmove<6?CV.stab+1:0;}
+  CV.prev=cur;
+  if(CV.phase==='paused'||CV.phase==='off')return;
+
+  if(CV.phase==='bg'){
+    if(CV.stab>=8){
+      CV.ref=cur.slice();CV.phase='armed';
+      toast('Фон зафіксовано ✓ Можна кидати',1700);beep(660,.06);
+    }
+    return;
+  }
+  if(CV.phase==='pending'){
+    const total=CV.pend.until-CV.pend.t0;
+    setPendProgress(1-(CV.pend.until-now)/total);
+    if(now>=CV.pend.until)confirmPend(null);
+    return;
+  }
+  /* phase === 'armed' */
+  if(!CV.ref||now<CV.cool||CV.stab<2)return;
+  const TH=26,MAXC=Math.floor(GPTS.length*.20);
+  let cnt=0,sx=0,sy=0,sw=0;
+  for(let i=0;i<GPTS.length;i++){
+    const dd=Math.abs(cur[i]-CV.ref[i]);
+    if(dd>TH){cnt++;sx+=GPTS[i].nx*dd;sy+=GPTS[i].ny*dd;sw+=dd;}
+  }
+  if(cnt>=4&&cnt<=MAXC){
+    const nx=sx/sw,ny=sy/sw;
+    if(CV.cand&&Math.hypot(nx-CV.cand.nx,ny-CV.cand.ny)<.1)CV.candN++;
+    else{CV.cand={nx,ny};CV.candN=1;}
+    if(CV.candN>=4){
+      const res=scoreAt(nx,ny,S.rot);
+      CV.pend={nx,ny,res,t0:now,until:now+2300};
+      CV.phase='pending';
+      beep(880,.08);
+      showPending(res);
+    }
+  }else{
+    CV.cand=null;CV.candN=0;
+    /* освітлення повільно «пливе» — акуратно оновлюємо фон у спокої */
+    if(cnt<=2&&CV.stab>12){
+      for(let i=0;i<GPTS.length;i++)CV.ref[i]+=(cur[i]-CV.ref[i])*.06;
+    }
+  }
+}
+function confirmPend(pt){
+  if(!CV.pend)return;
+  const res=pt?scoreAt(pt.nx,pt.ny,S.rot):CV.pend.res;
+  if(CV.prev)CV.ref=CV.prev.slice();      /* «поглинаємо» дротик у фон */
+  CV.pend=null;CV.cand=null;CV.candN=0;
+  CV.phase='armed';CV.cool=performance.now()+900;
+  hidePendUI();
+  registerThrow(res);
+}
+function cancelPend(){
+  if(!CV.pend)return;
+  if(CV.prev)CV.ref=CV.prev.slice();
+  CV.pend=null;CV.cand=null;CV.candN=0;
+  CV.phase='armed';CV.cool=performance.now()+600;
+  hidePendUI();
+  $('chip').classList.remove('show');
+  toast('Скасовано — кидок не зараховано');
+}
+
+/* ===================== ГОЛОВНИЙ ЦИКЛ ===================== */
+let lastT=0;
+function loop(t){
+  if(!cam.on){cam.raf=false;return;}
+  requestAnimationFrame(loop);
+  if(t-lastT<90)return;
+  lastT=t;
+  if(S.screen!=='game'||S.view!=='cam'||document.hidden)return;
+  try{
+    cam.px.drawImage(cam.video,0,0,cam.W,cam.H);
+    const img=cam.px.getImageData(0,0,cam.W,cam.H).data;
+    trackUpdate(detectBoard(img));
+    if(TR.ok&&S.auto)cvStep(img,performance.now());
+  }catch(e){}
+  drawOverlay();
+  updatePill();
+}
+
+/* ===================== ОВЕРЛЕЙ ПОВЕРХ ВІДЕО ===================== */
+let OVR={w:0,h:0,dpr:1};
+function sizeOv(){
+  const r=$('camWrap').getBoundingClientRect();
+  if(!r.width)return;
+  OVR={w:r.width,h:r.height,dpr:Math.min(devicePixelRatio||1,2)};
+  $('ov').width=OVR.w*OVR.dpr;
+  $('ov').height=OVR.h*OVR.dpr;
+}
+function camMap(){
+  const vw=cam.video.videoWidth||1280,vh=cam.video.videoHeight||720;
+  const sc=Math.max(OVR.w/vw,OVR.h/vh);
+  return{ox:(OVR.w-vw*sc)/2,oy:(OVR.h-vh*sc)/2,kx:vw/cam.W*sc,ky:vh/cam.H*sc};
+}
+function screenToNorm(e){
+  if(!TR.ok)return null;
+  const r=$('ov').getBoundingClientRect(),m=camMap();
+  const px=(e.clientX-r.left-m.ox)/m.kx, py=(e.clientY-r.top-m.oy)/m.ky;
+  return {nx:(px-TR.cx)/TR.rx, ny:(py-TR.cy)/TR.ry};
+}
+function drawOverlay(){
+  const x=$('ov').getContext('2d');
+  x.setTransform(OVR.dpr,0,0,OVR.dpr,0,0);
+  x.clearRect(0,0,OVR.w,OVR.h);
+  if(!cam.on)return;
+  if(!TR.ok){
+    x.strokeStyle='rgba(233,222,188,.3)';x.setLineDash([7,7]);x.lineWidth=1.5;
+    x.beginPath();x.arc(OVR.w/2,OVR.h/2,Math.min(OVR.w,OVR.h)*.36,0,7);x.stroke();
+    x.setLineDash([]);
+    return;
+  }
+  const m=camMap();
+  const cx=m.ox+TR.cx*m.kx, cy=m.oy+TR.cy*m.ky;
+  const rx=TR.rx*m.kx, ry=TR.ry*m.ky;
+  x.lineWidth=1.4;
+  x.strokeStyle='rgba(205,210,195,.9)';
+  x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,7);x.stroke();
+  x.strokeStyle='rgba(205,210,195,.4)';
+  [RR.dblIn,RR.triOut,RR.triIn,RR.bullOut].forEach(r=>{
+    x.beginPath();x.ellipse(cx,cy,rx*r,ry*r,0,0,7);x.stroke();
+  });
+  x.strokeStyle='rgba(205,210,195,.2)';
+  for(let i=0;i<20;i++){
+    const a=(i*18-9-S.rot)*Math.PI/180;
+    const nx=Math.sin(a),ny=-Math.cos(a);
+    x.beginPath();
+    x.moveTo(cx+nx*rx*RR.bullOut,cy+ny*ry*RR.bullOut);
+    x.lineTo(cx+nx*rx,cy+ny*ry);
+    x.stroke();
+  }
+  {const a=(-S.rot)*Math.PI/180,nx=Math.sin(a),ny=-Math.cos(a);
+   x.fillStyle='rgba(233,222,188,.95)';
+   x.font='800 13px system-ui';x.textAlign='center';x.textBaseline='middle';
+   x.fillText('20',cx+nx*rx*1.13,cy+ny*ry*1.13);}
+  if(CV.pend){
+    const px=cx+CV.pend.nx*rx, py=cy+CV.pend.ny*ry;
+    x.strokeStyle='#F2B84B';x.lineWidth=2;
+    x.beginPath();x.arc(px,py,10,0,7);x.stroke();
+    x.beginPath();
+    x.moveTo(px-17,py);x.lineTo(px-6,py);x.moveTo(px+6,py);x.lineTo(px+17,py);
+    x.moveTo(px,py-17);x.lineTo(px,py-6);x.moveTo(px,py+6);x.lineTo(px,py+17);
+    x.stroke();
+  }
+}
+function updatePill(){
+  const p=$('pill');let t='',cls='';
+  if(S.view==='scheme'){
+    if(S.phase==='awaitNext'){t='⏸ Забери дротики → натисни «Далі»';cls='warn';}
+    else if(S.phase==='over'){t='🏆 Гру завершено';cls='good';}
+    else{t='👆 Тапай по схемі — куди влучив дротик';cls='good';}
+  }
+  else if(!cam.on){t='Камера вимкнена';}
+  else if(!TR.ok){t='🔍 Наведи камеру: кільця мішені мають бути в кадрі';cls='warn';}
+  else if(S.calib){t='🧭 Тапни по сектору «20» на мішені';cls='warn';}
+  else if(S.phase==='awaitNext'){t='⏸ Забери дротики → натисни «Далі»';cls='warn';}
+  else if(S.phase==='over'){t='🏆 Гру завершено';cls='good';}
+  else if(!S.auto||CV.phase==='off'){t='👆 Ручний режим: тапай по місцю влучання';cls='good';}
+  else if(CV.phase==='bg'){t='⏳ Тримай телефон рівніше — фіксую фон…';cls='warn';}
+  else if(CV.phase==='pending'){t='❓ Бачу влучання — тап по мішені = уточнити';cls='warn';}
+  else{t='🎯 Стеження активне — кидай! (тап теж працює)';cls='good';}
+  if(p.textContent!==t)p.textContent=t;
+  p.className=cls;
+}
+/* оновлюємо пігулку статусу і поза циклом камери */
+const _renderCore=renderAll;
+renderAll=function(){_renderCore();if(S.screen==='game')updatePill();};
+
+/* ===================== ТАП ПО КАМЕРІ ===================== */
+$('ov').addEventListener('pointerdown',e=>{
+  if(S.screen!=='game'||S.view!=='cam')return;
+  const pt=screenToNorm(e);
+  if(!pt){toast('Мішень не захоплена — наведи камеру або перейди у «Схему» 🎯');return;}
+  if(S.calib){
+    const raw=Math.atan2(pt.nx,-pt.ny)*180/Math.PI;
+    S.rot=((-raw)%360+360)%360;
+    S.calib=false;
+    toast('Готово: тепер тут «20» ✓');beep(660,.06);
+    return;
+  }
+  if(S.phase!=='throw'){toast('Забери дротики і натисни «Далі»');return;}
+  if(Math.hypot(pt.nx,pt.ny)>1.28)return;
+  if(CV.pend){confirmPend(pt);return;}
+  if(performance.now()<CV.cool)return;
+  if(CV.ref&&CV.prev)CV.ref=CV.prev.slice();
+  CV.cool=performance.now()+700;
+  beep(760,.05);
+  registerThrow(scoreAt(pt.nx,pt.ny,S.rot));
+});
+$('stage').addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ===================== ПЕРЕМИКАННЯ ВИГЛЯДУ ===================== */
+async function setView(v){
+  S.view=v;
+  $('camWrap').classList.toggle('on',v==='cam');
+  $('schemeWrap').classList.toggle('on',v==='scheme');
+  $('btnView').textContent=v==='cam'?'🎯':'📷';
+  if(v==='cam'){
+    const ok=await camStart();
+    if(!ok){setView('scheme');return;}
+    sizeOv();
+    if(S.auto&&S.phase==='throw')cvReset();
+  }else{
+    requestAnimationFrame(drawScheme);
+  }
+  updatePill();
+}
+$('btnView').addEventListener('click',()=>setView(S.view==='cam'?'scheme':'cam'));
+
+/* ===================== МЕНЮ, ІСТОРІЯ, МОДАЛКИ ===================== */
+$('btnMenu').addEventListener('click',e=>{e.stopPropagation();$('menu').classList.toggle('open');});
+document.addEventListener('click',e=>{
+  const mn=$('menu');
+  if(mn.classList.contains('open')&&!mn.contains(e.target)&&e.target!==$('btnMenu'))mn.classList.remove('open');
+});
+$('mCalib').addEventListener('click',()=>{
+  $('menu').classList.remove('open');
+  if(S.view!=='cam'){toast('Калібрування працює лише з камерою');return;}
+  S.calib=true;updatePill();
+  toast('Тапни по сектору «20» прямо на мішені в кадрі');
+});
+$('mBg').addEventListener('click',()=>{
+  $('menu').classList.remove('open');
+  if(S.view!=='cam'){toast('Фон стосується лише камери');return;}
+  cvReset();toast('Тримай телефон рівно — знімаю фон заново…');
+});
+$('mVoice').addEventListener('click',()=>{
+  S.voice=!S.voice;renderHeader();
+  if(S.voice)say('Озвучення увімкнено');else toast('Озвучення вимкнено');
+});
+$('mAuto').addEventListener('click',()=>{
+  S.auto=!S.auto;
+  if(S.auto){
+    toast('Авто-детекція увімкнена');
+    if(S.view==='cam'&&S.phase==='throw')cvReset();
+  }else{
+    CV.phase='off';CV.pend=null;hidePendUI();
+    toast('Авто-детекція вимкнена — рахуй тапами');
+  }
+  renderHeader();updatePill();
+});
+$('mRules').addEventListener('click',()=>{$('menu').classList.remove('open');$('rulesModal').classList.add('open');});
+$('mExit').addEventListener('click',()=>{
+  $('menu').classList.remove('open');
+  if(!confirm('Завершити поточну гру і повернутись до налаштувань?'))return;
+  camStop();
+  S.screen='setup';
+  $('scrGame').classList.remove('on');$('scrSetup').classList.add('on');
+});
+$('hdrMode').addEventListener('click',()=>$('mExit').click());
+$('btnHist').addEventListener('click',()=>{renderHist();$('histSheet').classList.add('open');});
+$('btnHistClose').addEventListener('click',()=>$('histSheet').classList.remove('open'));
+$('btnRules0').addEventListener('click',()=>$('rulesModal').classList.add('open'));
+$('btnRulesClose').addEventListener('click',()=>$('rulesModal').classList.remove('open'));
+$('btnOkP').addEventListener('click',()=>confirmPend(null));
+$('btnNoP').addEventListener('click',cancelPend);
+
+/* ===================== КНОПКИ ДІЙ ===================== */
+$('btnMiss').addEventListener('click',()=>{
+  if(S.phase!=='throw')return;
+  if(CV.ref&&CV.prev)CV.ref=CV.prev.slice();
+  CV.cool=performance.now()+500;
+  registerThrow(scoreAt(1.5,0,0));
+});
+$('btnUndo').addEventListener('click',doUndo);
+$('btnNext').addEventListener('click',()=>{
+  if(S.phase==='awaitNext'){nextTurn();return;}
+  if(S.phase==='throw'){
+    if(S.turn.length===0&&!confirm('Завершити хід без жодного кидка?'))return;
+    endTurn();
+  }
+});
+$('btnRematch').addEventListener('click',()=>{
+  $('winOv').classList.remove('open');
+  const names=S.players.map(p=>p.name);
+  newPlayers();
+  names.forEach((n,i)=>{if(S.players[i])S.players[i].name=n;});
+  if(S.view==='cam'&&S.auto)cvReset();
+  setExplain('Реванш! Той самий склад, рахунки скинуто.','');
+  renderAll();
+});
+$('btnNewGame').addEventListener('click',()=>{
+  $('winOv').classList.remove('open');
+  camStop();
+  S.screen='setup';
+  $('scrGame').classList.remove('on');$('scrSetup').classList.add('on');
+});
+
+/* ===================== ЕКРАН НАЛАШТУВАНЬ ===================== */
+function setMode(m){
+  S.mode=m;
+  $('segTrain').classList.toggle('on',m==='train');
+  $('seg501').classList.toggle('on',m==='501');
+  $('rowPl').style.display=m==='501'?'flex':'none';
+  $('rowDO').style.display=m==='501'?'flex':'none';
+}
+$('segTrain').addEventListener('click',()=>setMode('train'));
+$('seg501').addEventListener('click',()=>setMode('501'));
+$('plMinus').addEventListener('click',()=>{S.nPl=Math.max(1,S.nPl-1);$('plNum').textContent=S.nPl;});
+$('plPlus').addEventListener('click',()=>{S.nPl=Math.min(4,S.nPl+1);$('plNum').textContent=S.nPl;});
+function bindTgl(id,get,set){
+  $(id).addEventListener('click',()=>{set(!get());$(id).setAttribute('aria-pressed',String(get()));});
+}
+bindTgl('tglDO',()=>S.dblOut,v=>S.dblOut=v);
+bindTgl('tglVoice',()=>S.voice,v=>S.voice=v);
+bindTgl('tglAuto',()=>S.auto,v=>S.auto=v);
+
+$('btnStart').addEventListener('click',async()=>{
+  beep(700,.05,.06);           /* розблоковує аудіо жестом користувача */
+  newPlayers();
+  S.screen='game';S.rot=0;S.calib=false;
+  $('scrSetup').classList.remove('on');$('scrGame').classList.add('on');
+  setExplain(S.mode==='501'
+    ?`Гра 501: набране віднімається від залишку. ${S.dblOut?'Останній дротик — у подвоєння або буллзай.':'Фініш — рівно в нуль.'}`
+    :'Тренування: рахую суму очок і статистику серій по 3 дротики.','');
+  renderAll();
+  await setView('cam');
+  lockScreen();
+  if(S.mode==='501'&&S.players.length>1)say('Гра п’ятсот один. Перший кидає '+S.players[0].name);
+});
+
+/* ===================== ІНШЕ ===================== */
+let wl=null;
+async function lockScreen(){
+  try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen');}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&S.screen==='game')lockScreen();
+});
+let rsT=0;
+window.addEventListener('resize',()=>{
+  clearTimeout(rsT);
+  rsT=setTimeout(()=>{sizeOv();if(S.view==='scheme'&&S.screen==='game')drawScheme();},150);
+});
+cam.video.addEventListener('loadedmetadata',sizeOv);
+
+/* старт */
+setMode('train');
+</script>
+</body>
+</html>
